@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>MGC Pricing — v21</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+  <!-- Export libs -->
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">MGC Pricing</div>
+    <div class="proj-controls">
+      <label>Project:</label>
+      <select id="projectSelect"></select>
+      <button id="newProjectBtn" class="btn">+ New Project</button>
+      <button id="renameProjectBtn" class="btn">Rename</button>
+      <button id="deleteProjectBtn" class="btn danger">Delete</button>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab active" data-tab="inputs">Inputs</button>
+    <button class="tab" data-tab="formula">Formula Setup</button>
+    <button class="tab" data-tab="results">Results</button>
+    <button class="tab" data-tab="purchase">Material Purchase</button>
+  </nav>
+
+  <!-- Inputs -->
+  <section id="inputs" class="tabpane active">
+    <div class="pane-actions">
+      <button class="btn" data-export="inputs" data-kind="png">Export PNG</button>
+      <button class="btn" data-export="inputs" data-kind="pdf">Export PDF</button>
+    </div>
+
+    <div class="grid cols-2">
+      <div class="card input">
+        <h3>Project Expenses (Rs.)</h3>
+        <div class="grid cols-2 tight">
+          <label>Daily Expenses (per day) <input type="number" id="inDaily" step="1"></label>
+          <label>Transport (per trip) <input type="number" id="inTransport" step="1"></label>
+          <label>Other Costs (Lump Sum) <input type="number" id="inOtherLump" step="1"></label>
+          <label>Teams (people) <input type="number" id="inTeams" step="1" min="1"></label>
+        </div>
+        <small class="muted">Comments: Lump sum, transport and daily expenses are allocated to areas by gypsum board weightage.</small>
+      </div>
+
+      <div class="card input">
+        <h3>Project Supplies (whole project)</h3>
+        <div class="grid cols-3 tight">
+          <div>
+            <div class="label-top">L Channel</div>
+            <div class="grid cols-2 tight">
+              <label>Qty <input type="number" id="inLQty" step="1"></label>
+              <label>Unit Price <input type="number" id="inLPrice" step="1"></label>
+            </div>
+          </div>
+          <div>
+            <div class="label-top">Roller / Consumables</div>
+            <div class="grid cols-2 tight">
+              <label>Qty <input type="number" id="inRollerQty" step="1"></label>
+              <label>Unit Price <input type="number" id="inRollerPrice" step="1"></label>
+            </div>
+          </div>
+          <div>
+            <div class="label-top">Paint Brush</div>
+            <div class="grid cols-2 tight">
+              <label>Qty <input type="number" id="inBrushQty" step="1"></label>
+              <label>Unit Price <input type="number" id="inBrushPrice" step="1"></label>
+            </div>
+          </div>
+        </div>
+        <small class="muted">Comments: These are not auto-calculated; enter required quantities for the whole project.</small>
+      </div>
+    </div>
+
+    <div class="card input">
+      <h3>Material Unit Prices (Rs.)</h3>
+      <div class="grid cols-3 tight">
+        <div>
+          <div class="group-title">Gypsum Related</div>
+          <label>Gypsum Board (each) <input type="number" id="pBoard"></label>
+          <label>GI Channel (piece) <input type="number" id="pGI"></label>
+          <label>Gypsum Screws (1000 pcs) <input type="number" id="pGScrew"></label>
+          <label>Rivet Screws (boxes) <input type="number" id="pRivet"></label>
+          <label>Hilty Screw (piece) <input type="number" id="pHilty"></label>
+          <label>Wall Plug (piece) <input type="number" id="pPlug"></label>
+        </div>
+        <div>
+          <div class="group-title">Paint Related</div>
+          <label>Putty Pack <input type="number" id="pPutty"></label>
+          <label>Wall Filler (20L) <input type="number" id="pFiller"></label>
+          <label>Primer (20L) <input type="number" id="pPrimer"></label>
+          <label>Finish Paint (20L) <input type="number" id="pPaint"></label>
+        </div>
+        <div>
+          <div class="group-title">Other</div>
+          <label>L Channel (unit) <input type="number" id="pLchan"></label>
+          <label>Roller / Consumables (piece) <input type="number" id="pRoller"></label>
+          <label>Paint Brush (piece) <input type="number" id="pBrush"></label>
+        </div>
+      </div>
+    </div>
+
+    <div class="card input">
+      <h3>Areas</h3>
+
+      <div class="row-headers">
+        <div>Area Name</div>
+        <div>Work Type</div>
+        <div>SqFt</div>
+        <div>Area extra (Rs.)</div>
+        <div>Actions</div>
+      </div>
+
+      <div id="areas"></div>
+      <button id="addAreaBtn" class="btn wide">+ Add Area</button>
+
+      <div class="legend muted">Inputs = blue cards | Outputs = sand cards</div>
+    </div>
+  </section>
+
+  <!-- Formula -->
+  <section id="formula" class="tabpane">
+    <div class="pane-actions">
+      <button class="btn" data-export="formula" data-kind="png">Export PNG</button>
+      <button class="btn" data-export="formula" data-kind="pdf">Export PDF</button>
+    </div>
+
+    <div class="grid cols-2">
+      <div class="card input">
+        <h3>Labour by Work Type (Rs. per SqFt)</h3>
+        <table class="table tiny">
+          <thead><tr><th>Work Type</th><th>Gypsum Labour</th><th>Putty / Paint Labour</th></tr></thead>
+          <tbody id="labourBody"></tbody>
+        </table>
+      </div>
+
+      <div class="card input">
+        <h3>Formula Coefficients</h3>
+        <div class="inline-controls">
+          <label>Work Type
+            <select id="coeffType"></select>
+          </label>
+        </div>
+        <div id="coeffTableWrap" class="scrollbox">
+          <table class="table tiny">
+            <thead>
+              <tr>
+                <th>Item</th>
+                <th>Coeff (per SqFt)</th>
+                <th>Waste %</th>
+                <th>Rounding</th>
+                <th>Pack Size</th>
+              </tr>
+            </thead>
+            <tbody id="coeffBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Results -->
+  <section id="results" class="tabpane">
+    <div class="pane-actions">
+      <button class="btn" data-export="results-costs" data-kind="png">Export Costs PNG</button>
+      <button class="btn" data-export="results-costs" data-kind="pdf">Export Costs PDF</button>
+      <button class="btn" data-export="results-pricing" data-kind="png">Export Pricing PNG</button>
+      <button class="btn" data-export="results-pricing" data-kind="pdf">Export Pricing PDF</button>
+    </div>
+
+    <div class="grid cols-1">
+      <div class="card output" id="results-costs">
+        <h3>Cost Components by Area</h3>
+        <div class="scrollbox">
+          <table class="table compact" id="areaCostTable"></table>
+        </div>
+      </div>
+
+      <div class="card output" id="results-pricing">
+        <h3>Pricing & Profit Summary</h3>
+        <div class="scrollbox">
+          <table class="table compact" id="pricingTable"></table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Purchase -->
+  <section id="purchase" class="tabpane">
+    <div class="pane-actions">
+      <button class="btn" data-export="purchase" data-kind="png">Export PNG</button>
+      <button class="btn" data-export="purchase" data-kind="pdf">Export PDF</button>
+    </div>
+
+    <div class="card output" id="purchaseWrap">
+      <h3>Material Purchase Summary</h3>
+      <div class="scrollbox">
+        <table class="table compact" id="purchaseTable"></table>
+      </div>
+    </div>
+  </section>
+
+  <footer class="statusbar">
+    <div id="saveStatus">Autosave: ready</div>
+  </footer>
+
+  <template id="areaRowTemplate">
+    <div class="area-row">
+      <input class="a-name" placeholder="Area name"/>
+      <select class="a-type">
+        <option value="Slab">Slab</option>
+        <option value="Height Roof">Height Roof</option>
+        <option value="Single Side">Single Side</option>
+        <option value="Double Side">Double Side</option>
+        <option value="Putty / Paint">Putty / Paint</option>
+      </select>
+      <input class="a-sqft" type="number" min="0" step="1" value="0"/>
+      
+      <input class="a-extra" type="number" min="0" step="1" value="0"/>
+      <button class="btn danger a-remove">Remove</button>
+    </div>
+  </template>
+
+  <script src="app.js"></script>
+</body>
+</html>
